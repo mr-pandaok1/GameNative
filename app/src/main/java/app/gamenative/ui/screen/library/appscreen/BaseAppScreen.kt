@@ -73,6 +73,7 @@ import app.gamenative.ui.theme.PluviaTheme
 import app.gamenative.ui.theme.ThemedAlertDialog
 import app.gamenative.ui.util.ContainerConfigTransfer
 import app.gamenative.ui.util.SnackbarManager
+import app.gamenative.utils.AgentBridge
 import app.gamenative.utils.BestConfigService
 import app.gamenative.utils.CloudSaveBackupManager
 import app.gamenative.utils.ContainerUtils
@@ -1720,7 +1721,12 @@ abstract class BaseAppScreen {
             uiScope.launch {
                 // html5 settings (inputMap, renderScale) live in the html5 sidecar, not the wine Container
                 containerData = withContext(Dispatchers.IO) {
-                    ContainerUtils.mergeHtml5SidecarFields(loadContainerData(context, libraryItem), libraryItem.appId)
+                    AgentBridge.applyPendingConfigIfPresent(context, libraryItem.appId)
+                    val loaded = loadContainerData(context, libraryItem)
+                    runCatching {
+                        AgentBridge.exportContainerConfig(context, ContainerUtils.getOrCreateContainer(context, libraryItem.appId))
+                    }
+                    ContainerUtils.mergeHtml5SidecarFields(loaded, libraryItem.appId)
                 }
                 html5Available = withContext(Dispatchers.IO) { Html5OptInService.isWebViewCapable(libraryItem.appId) }
                 showConfigDialog = true

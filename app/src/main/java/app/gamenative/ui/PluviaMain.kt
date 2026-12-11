@@ -144,6 +144,7 @@ import app.gamenative.ui.util.ErrorSoundOnDialog
 import app.gamenative.ui.util.SnackbarManager
 import app.gamenative.ui.util.UiSoundCues
 import app.gamenative.ui.util.UiSoundLifecycle
+import app.gamenative.utils.AgentBridge
 import app.gamenative.utils.BestConfigService
 import app.gamenative.utils.ContainerUtils
 import app.gamenative.utils.DebugReportUtils
@@ -1678,7 +1679,9 @@ fun PluviaMain(
                     return@LaunchedEffect
                 }
                 containerConfigForDialog = withContext(Dispatchers.IO) {
+                    AgentBridge.applyPendingConfigIfPresent(context, appId)
                     val container = ContainerUtils.getOrCreateContainer(context, appId)
+                    AgentBridge.exportContainerConfig(context, container)
                     ContainerUtils.toContainerData(container)
                 }
             }
@@ -2778,7 +2781,10 @@ fun preLaunchApp(
             if (useTemporaryOverride) {
                 ContainerUtils.getOrCreateContainerWithOverride(context, appId)
             } else {
-                ContainerUtils.getOrCreateContainer(context, appId)
+                AgentBridge.applyPendingConfigIfPresent(context, appId)
+                ContainerUtils.getOrCreateContainer(context, appId).also {
+                    AgentBridge.exportContainerConfig(context, it)
+                }
             }
         } catch (e: Exception) {
             // Mostly ENOSPC on small-storage phones: mkdirs() fails and the game has no prefix.

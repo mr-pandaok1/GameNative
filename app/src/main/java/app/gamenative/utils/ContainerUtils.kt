@@ -974,6 +974,7 @@ object ContainerUtils {
             // Mark that config has been changed, so we can show feedback dialog after next game run
             container.putExtra("config_changed", "true")
             container.saveData()
+            AgentBridge.exportContainerConfig(context, container)
         }
         Timber.d("Set container.execArgs to '${containerData.execArgs}'")
     }
@@ -1917,6 +1918,35 @@ object ContainerUtils {
     fun isAbsoluteWindowsPath(path: String): Boolean =
         Regex("^[A-Za-z]:[\\\\/]").containsMatchIn(path)
 
+    private fun scanExecutablesUnder(
+        baseDir: File,
+        prefix: String = "",
+        excludedTopDirs: Set<String> = emptySet(),
+        maxDepth: Int = 10,
+    ): List<String> {
+        if (!baseDir.exists() || !baseDir.isDirectory) return emptyList()
+        val found = mutableListOf<String>()
+        val baseUri = baseDir.toURI()
+
+        fun scanRecursive(dir: File, depth: Int) {
+            if (depth > maxDepth) return
+            dir.listFiles()?.forEach { file ->
+                if (file.isDirectory) {
+                    if (depth == 0 && file.name.lowercase() in excludedTopDirs) return@forEach
+                    if (FileUtils.isSymlink(file)) return@forEach
+                    scanRecursive(file, depth + 1)
+                } else if (file.isFile && (file.name.lowercase().endsWith(".exe") || file.name.lowercase().endsWith(".bat"))) {
+                    val rel = baseUri.relativize(file.toURI()).path
+                    val entry = if (prefix.isEmpty()) rel else prefix + rel.replace('/', '\\')
+                    found.add(entry)
+                }
+            }
+        }
+
+        scanRecursive(baseDir, 0)
+        return found
+    }
+
     /**
      * Scans the container's A: drive for all .exe and .bat files
      */
@@ -1924,7 +1954,6 @@ object ContainerUtils {
         val executables = mutableListOf<String>()
 
         try {
-            // Find the A: drive path from container drives
             val aDrivePath = getADrivePath(drives)
             if (aDrivePath == null) {
                 Timber.w("No A: drive found in container drives")
@@ -1938,25 +1967,7 @@ object ContainerUtils {
             }
 
             Timber.d("Scanning for executables in A: drive: $aDrivePath")
-
-            // Recursively scan for .exe/.bat files using listFiles with depth limit.
-            // Symlinked directories are skipped to avoid cycles (e.g. GOG ISI rootdir -> game root).
-            fun scanRecursive(dir: File, baseDir: File, depth: Int = 0, maxDepth: Int = 10) {
-                if (depth > maxDepth) return
-
-                dir.listFiles()?.forEach { file ->
-                    if (file.isDirectory) {
-                        if (FileUtils.isSymlink(file)) return@forEach
-                        scanRecursive(file, baseDir, depth + 1, maxDepth)
-                    } else if (file.isFile && (file.name.lowercase().endsWith(".exe") || file.name.lowercase().endsWith(".bat"))) {
-                        // Convert to relative Windows path format
-                        val relativePath = baseDir.toURI().relativize(file.toURI()).path
-                        executables.add(relativePath)
-                    }
-                }
-            }
-
-            scanRecursive(aDir, aDir)
+            executables.addAll(scanExecutablesUnder(aDir))
 
             // Sort alphabetically and prioritize common game executables
             executables.sortWith { a, b ->
@@ -1976,6 +1987,50 @@ object ContainerUtils {
         }
 
         return executables
+    }
+
+    /**
+     * Scans A: plus user folders on C:, E:, and Z: so games copied inside the container
+     * can be picked directly from Executable Path without typing custom paths.
+     */
+    fun scanExecutablesInContainer(context: Context, appId: String?, drives: String): List<String> {
+        val results = linkedSetOf<String>()
+        results.addAll(scanExecutablesInADrive(drives))
+
+        runCatching {
+            val cm = ContainerManager(context)
+            val container = appId?.let { if (cm.hasContainer(it)) cm.getContainerById(it) else null }
+                ?: cm.containers.firstOrNull { it.drives == drives }
+            if (container != null) {
+                val driveC = File(container.rootDir, ".wine/drive_c")
+                val cExes = scanExecutablesUnder(
+                    baseDir = driveC,
+                    prefix = "C:\\",
+                    excludedTopDirs = setOf("windows"),
+                    maxDepth = 7,
+                ).sortedWith { a, b -> getExecutablePriority(b).compareTo(getExecutablePriority(a)) }
+                results.addAll(cExes)
+            }
+
+            for (drive in Container.drivesIterator(drives)) {
+                if (drive[0].equals("E", ignoreCase = true) && drive[1].isNotBlank()) {
+                    results.addAll(scanExecutablesUnder(File(drive[1]), prefix = "E:\\", maxDepth = 6))
+                }
+            }
+
+            val zRoot = ImageFs.find(context).rootDir
+            val zExes = scanExecutablesUnder(
+                baseDir = zRoot,
+                prefix = "Z:\\",
+                excludedTopDirs = setOf("usr", "opt", "bin", "sbin", "lib", "lib64", "etc", "var", "tmp", "dev", "proc", "sys", "home", "root"),
+                maxDepth = 5,
+            )
+            results.addAll(zExes)
+        }.onFailure {
+            Timber.w(it, "Failed to scan C:/E:/Z: drives for executables")
+        }
+
+        return results.toList()
     }
 
     /**

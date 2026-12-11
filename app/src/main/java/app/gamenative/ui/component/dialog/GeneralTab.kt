@@ -308,6 +308,7 @@ fun GeneralTabContent(
             onValueChange = { state.config.value = config.copy(executablePath = it) },
             containerData = config,
             enabled = wineOnlyEnabled,
+            appId = state.appId,
         )
         NoExtractOutlinedTextField(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),

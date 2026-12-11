@@ -64,4 +64,13 @@ class ModDllOverridesTest {
             assertNull(path, ModDllOverrides.resolveExecutable(path, drives))
         }
     }
+
+    @Test fun resolvesDriveZWhenDriveZRootProvided() {
+        val zRoot = File(temp.root, "imagefs")
+        val exe = file("imagefs/storage/Night/game.exe")
+        assertEquals(
+            exe.canonicalFile,
+            ModDllOverrides.resolveExecutable("Z:\\storage\\Night\\game.exe", emptyMap(), driveZ = zRoot)?.canonicalFile,
+        )
+    }
 }

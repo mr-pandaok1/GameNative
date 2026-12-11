@@ -10,11 +10,11 @@ import timber.log.Timber
 object ModDllOverrides {
     private val proxies = listOf("dinput8", "winhttp", "version", "winmm", "dsound", "dwmapi", "dwrite")
 
-    fun apply(container: Container, envVars: EnvVars) {
+    fun apply(container: Container, envVars: EnvVars, driveZ: File? = null) {
         try {
             val drives = Container.drivesIterator(container.drives).asSequence().associate { it[0] to File(it[1]) }
             val driveC = File(container.rootDir, ".wine/drive_c")
-            val dir = resolveExecutable(container.executablePath, drives, driveC)?.parentFile ?: return
+            val dir = resolveExecutable(container.executablePath, drives, driveC, driveZ)?.parentFile ?: return
             val current = envVars.get("WINEDLLOVERRIDES")
             val added = missing(current, detect(dir))
             if (added.isEmpty()) return
@@ -25,13 +25,22 @@ object ModDllOverrides {
         }
     }
 
-    fun resolveExecutable(path: String, drives: Map<String, File>, driveC: File? = null): File? {
+    fun resolveExecutable(
+        path: String,
+        drives: Map<String, File>,
+        driveC: File? = null,
+        driveZ: File? = null,
+    ): File? {
         val normalized = path.trim().removeSurrounding("\"").replace('\\', '/')
         if (!normalized.endsWith(".exe", ignoreCase = true)) return null
         val absolute = Regex("^[a-zA-Z]:/").containsMatchIn(normalized)
         val letter = if (absolute) normalized.substring(0, 1).uppercase(Locale.ROOT) else "A"
         val relative = if (absolute) normalized.substring(3) else normalized.removePrefix("./")
         if (letter == "C" && relative.startsWith("windows/", ignoreCase = true)) return null
+        if (letter == "Z" && driveZ != null) {
+            WindowsTargetNamespace(driveZ).resolve(relative).file?.takeIf { it.isFile }?.let { return it }
+            return WindowsTargetNamespace(File("/")).resolve(relative).file?.takeIf { it.isFile }
+        }
         val root = (if (letter == "C") driveC else null)
             ?: drives.entries.firstOrNull { it.key.equals(letter, ignoreCase = true) }?.value
             ?: return null

@@ -1343,6 +1343,7 @@ fun ContainerConfigDialog(
             applyScreenSizeToConfig = applyScreenSizeToConfig,
             vkd3dForcedVersion = { vkd3dForcedVersion() },
             currentDxvkContext = { currentDxvkContext() },
+            appId = html5?.appId,
         )
 
         LoadingDialog(
@@ -1579,6 +1580,7 @@ internal fun ExecutablePathDropdown(
     onValueChange: (String) -> Unit,
     containerData: ContainerData,
     enabled: Boolean = true,
+    appId: String? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     var executables by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -1587,11 +1589,11 @@ internal fun ExecutablePathDropdown(
     var customPathText by remember { mutableStateOf("") }
     val context = LocalContext.current
 
-    // Load executables from A: drive when component is first created
-    LaunchedEffect(containerData.drives) {
+    // Load executables from A:, C:, E:, and Z: drives when component is first created
+    LaunchedEffect(containerData.drives, appId) {
         isLoading = true
         executables = withContext(Dispatchers.IO) {
-            ContainerUtils.scanExecutablesInADrive(containerData.drives)
+            ContainerUtils.scanExecutablesInContainer(context, appId, containerData.drives)
         }
         isLoading = false
     }

@@ -156,6 +156,7 @@ import app.gamenative.ui.data.PerformanceHudConfig
 import app.gamenative.ui.data.XServerState
 import app.gamenative.ui.widget.PerformanceHudView
 import app.gamenative.utils.AssetUtils
+import app.gamenative.utils.AgentBridge
 import app.gamenative.utils.AppExitRecorder
 import app.gamenative.utils.ContainerUtils
 import app.gamenative.utils.downloader.CoreDriverDownloader
@@ -4758,7 +4759,9 @@ private fun setupXEnvironment(
         if (!container.isLaunchRealSteam && !container.isLaunchBionicSteam) envVars.put("PROTON_DISABLE_LSTEAMCLIENT", "1")
 
         envVars.putAll(container.envVars)
-        if (container.isLoadMods && !bootToContainer && !testGraphics) ModDllOverrides.apply(container, envVars)
+        if (container.isLoadMods && !bootToContainer && !testGraphics) {
+            ModDllOverrides.apply(container, envVars, imageFs.rootDir)
+        }
         StoreLaunch.applyEnvironment(envVars, storeLaunchEnvironment)
         immersiveHooks?.windowsVr?.afterContainerEnvironmentMerged(envVars, container)
         envVars.remove("DXVK_FRAME_RATE")
@@ -4940,6 +4943,14 @@ private fun setupXEnvironment(
             Timber.w("Ignoring termination of a previous game session (status %d)", status)
             return@Callback
         }
+        AgentBridge.writeRunLog(
+            context,
+            appId,
+            container,
+            gameExecutable,
+            guestProgramLauncherComponent.workingDir,
+            status,
+        )
         if (status != 0) {
             Timber.e("Guest program terminated with status: $status")
             onGameLaunchError?.invoke("Game terminated with error status: $status")
@@ -5045,6 +5056,14 @@ private fun setupXEnvironment(
         Timber.i("Env Vars (Final Guest): ${EnvVarRedaction.redact(envVars)}")   // Log the actual env vars being passed
         Timber.i("Guest Executable: ${guestProgramLauncherComponent.guestExecutable}") // Log the command
         Timber.i("---------------------------")
+        AgentBridge.writeRunLog(
+            context,
+            appId,
+            container,
+            guestProgramLauncherComponent.guestExecutable,
+            guestProgramLauncherComponent.workingDir,
+            null,
+        )
     }
 
     // Request encrypted app ticket for Steam games at launch time
@@ -5153,6 +5172,13 @@ private fun setupXEnvironment(
     )
     return environment
 }
+private fun resolveAbsoluteExecutableDir(context: Context, container: Container, executablePath: String): File? {
+    val drivesMap = Container.drivesIterator(container.drives).asSequence().associate { it[0] to File(it[1]) }
+    val driveC = File(container.rootDir, ".wine/drive_c")
+    val driveZ = runCatching { ImageFs.find(context).rootDir }.getOrNull()
+    return ModDllOverrides.resolveExecutable(executablePath, drivesMap, driveC, driveZ)?.parentFile
+}
+
 private fun getWineStartCommand(
     context: Context,
     appId: String,
@@ -5540,6 +5566,9 @@ private fun getWineStartCommand(
         }
 
         if (ContainerUtils.isAbsoluteWindowsPath(executablePath)) {
+            resolveAbsoluteExecutableDir(context, container, executablePath)?.let {
+                guestProgramLauncherComponent.workingDir = it
+            }
             return "winhandler.exe \"$executablePath\""
         }
 
@@ -5562,6 +5591,9 @@ private fun getWineStartCommand(
         "\"wfm.exe\""
     } else {
         if (ContainerUtils.isAbsoluteWindowsPath(container.executablePath)) {
+            resolveAbsoluteExecutableDir(context, container, container.executablePath)?.let {
+                guestProgramLauncherComponent.workingDir = it
+            }
             "\"${container.executablePath}\""
         } else if (container.isLaunchBionicSteam) {
             // Bionic-Steam mode: launch the game executable directly.
