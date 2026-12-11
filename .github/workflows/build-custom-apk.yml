@@ -52,8 +52,6 @@ jobs:
           cat <<EOF > local.properties
           POSTHOG_API_KEY=dummy
           POSTHOG_HOST=https://us.i.posthog.com
-          STEAMGRIDDB_API_KEY=
-          CLOUD_PROJECT_NUMBER=
           EOF
 
       - name: Install Android SDK Build Tools 34.0.0
