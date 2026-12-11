@@ -2,6 +2,7 @@ package app.gamenative.nor
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
@@ -9,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import app.gamenative.MainActivity
 import app.gamenative.ui.PluviaMain
@@ -38,7 +40,9 @@ fun NightLauncher() {
             failure = e.message ?: e.javaClass.simpleName
         }
     }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(status) }
+    Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+        Text(status, color = Color.White)
+    }
     failure?.let { message ->
         AlertDialog(onDismissRequest = {}, title = { Text("Could not start Night of Revenge") },
             text = { Text(message) }, confirmButton = {

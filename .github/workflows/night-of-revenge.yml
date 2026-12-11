@@ -37,6 +37,10 @@ jobs:
           touch local.properties
           ./gradlew -Pkotlin.daemon.jvmargs=-Xmx4g :app:assembleLegacyRelease
           cp app/build/outputs/apk/legacy/release/*-unsigned.apk Night-of-Revenge-shell-unsigned.apk
+          aapt=$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -1)
+          "$aapt" dump badging Night-of-Revenge-shell-unsigned.apk > "$RUNNER_TEMP/nor-badging.txt"
+          grep -F "package: name='app.nor.game'" "$RUNNER_TEMP/nor-badging.txt"
+          grep -F "application-label:'Night of Revenge'" "$RUNNER_TEMP/nor-badging.txt"
           python - <<'PY'
           import zipfile
           with zipfile.ZipFile('Night-of-Revenge-shell-unsigned.apk') as apk:

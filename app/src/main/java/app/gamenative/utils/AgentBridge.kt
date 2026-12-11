@@ -1,7 +1,6 @@
 package app.gamenative.utils
 
 import android.content.Context
-import android.os.Environment
 import com.winlator.container.Container
 import com.winlator.container.ContainerData
 import com.winlator.core.envvars.EnvVarRedaction
@@ -14,17 +13,12 @@ import org.json.JSONObject
 import timber.log.Timber
 
 /**
- * File-based bridge in Download/GameNative-Agent/ so local tools/agents on Android can
- * inspect container configs + Wine/DXVK crash logs and push safe container setting updates.
+ * Keep standalone diagnostics and pending config in this app's own storage.
  */
 object AgentBridge {
-    private const val DIR_NAME = "NightOfRevenge-Agent"
     private const val MAX_TAIL_BYTES = 16 * 1024
 
-    fun baseDir(): File = File(
-        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-        DIR_NAME,
-    )
+    private fun baseDir(context: Context) = File(context.filesDir, "agent")
 
     private fun safeId(appId: String): String = appId.replace(Regex("[^A-Za-z0-9._-]"), "_")
 
@@ -109,7 +103,7 @@ object AgentBridge {
 
     fun exportContainerConfig(context: Context, container: Container) {
         runCatching {
-            val outDir = File(baseDir(), "configs").apply { mkdirs() }
+            val outDir = File(baseDir(context), "configs").apply { mkdirs() }
             val zRoot = runCatching { ImageFs.find(context).rootDir }.getOrNull()
             val payload = buildConfigSnapshotJson(container.id, container, zRoot)
             File(outDir, "${safeId(container.id)}.json").writeText(payload.toString(2))
@@ -120,7 +114,7 @@ object AgentBridge {
 
     fun applyPendingConfigIfPresent(context: Context, appId: String): Boolean {
         return runCatching {
-            val pendingFile = File(File(baseDir(), "pending"), "${safeId(appId)}.json")
+            val pendingFile = File(File(baseDir(context), "pending"), "${safeId(appId)}.json")
             if (!pendingFile.isFile) return false
             val json = JSONObject(pendingFile.readText())
             val container = ContainerUtils.getOrCreateContainer(context, appId)
@@ -146,7 +140,7 @@ object AgentBridge {
         exitStatus: Int?,
     ) {
         runCatching {
-            val logDir = File(baseDir(), "logs").apply { mkdirs() }
+            val logDir = File(baseDir(context), "logs").apply { mkdirs() }
             val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
             val tail = GuestOutputTail.snapshot()
             val sb = StringBuilder()

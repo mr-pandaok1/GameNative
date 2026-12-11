@@ -48,6 +48,7 @@ object NightOfRevenge {
             val item = checkNotNull(CustomGameScanner.createLibraryItemFromFolder(game.toString()))
             val container = ContainerUtils.getOrCreateContainer(context, item.appId)
             container.executablePath = Payload.EXE
+            container.isLoadMods = true
             container.screenSize = "1920x1080"
             container.dxWrapper = "dxvk"
             container.dxWrapperConfig = DXVKHelper.parseConfig(container.dxWrapperConfig).apply {
