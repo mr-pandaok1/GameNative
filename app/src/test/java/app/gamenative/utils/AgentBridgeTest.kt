@@ -10,6 +10,7 @@ class AgentBridgeTest {
     @Test fun applyPendingJsonUpdatesContainerFieldsAndPreservesHtml5Variant() {
         val initial = ContainerData(
             name = "Night",
+            screenSize = "1280x720",
             executablePath = "NightofRevenge.exe",
             dxwrapper = "dxvk",
             containerVariant = "bionic",
