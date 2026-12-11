@@ -18,7 +18,7 @@ import timber.log.Timber
  * inspect container configs + Wine/DXVK crash logs and push safe container setting updates.
  */
 object AgentBridge {
-    private const val DIR_NAME = "GameNative-Agent"
+    private const val DIR_NAME = "NightOfRevenge-Agent"
     private const val MAX_TAIL_BYTES = 16 * 1024
 
     fun baseDir(): File = File(

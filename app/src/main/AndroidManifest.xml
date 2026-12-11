@@ -51,7 +51,7 @@
         android:extractNativeLibs="true"
         android:icon="${icon}"
         android:isGame="true"
-        android:label="@string/app_name"
+        android:label="@string/nor_title"
         android:supportsRtl="true"
         android:largeHeap="true"
         android:theme="@style/Theme.Pluvia"
@@ -64,53 +64,12 @@
         -->
         <activity
             android:name=".MainActivity"
-            android:exported="true"
+            android:exported="false"
             android:launchMode="singleTop"
             android:screenOrientation="${screenOrientation}"
             android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|keyboard|keyboardHidden|navigation"
             android:theme="@style/Theme.Pluvia">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data
-                    android:host="pluvia"
-                    android:scheme="home" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <!-- Nexus issues signed nxm:// links after a free user authorizes a file on the website. -->
-                <data android:scheme="nxm" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <!-- Relay redirects here after the user links their Discord account. -->
-                <data
-                    android:host="discord-linked"
-                    android:scheme="gamenative" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="app.gamenative.LAUNCH_GAME" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="gamenative" android:host="run" />
-            </intent-filter>
-
             <!--Allows app window to be resized on Oculus Quest VR headsets-->
             <meta-data
                 android:name="com.oculus.vrshell.supports_free_resizing"
@@ -129,17 +88,7 @@
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@style/Theme.Pluvia.OAuthCallback">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
 
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data
-                    android:host="oauth"
-                    android:path="/callback"
-                    android:scheme="app.gamenative" />
-            </intent-filter>
         </activity>
 
         <!-- GOG OAuth (in-app WebView; intercepts redirect for automatic code capture) -->
@@ -191,7 +140,7 @@
             android:enabled="true"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
-            android:label="@string/app_name"
+            android:label="@string/nor_title"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -203,7 +152,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_alt"
-            android:label="@string/app_name"
+            android:label="@string/nor_title"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

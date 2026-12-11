@@ -65,7 +65,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = "app.gamenative"
+        applicationId = "app.nor.game"
+        resValue("string", "nor_title", "Night of Revenge")
 
         minSdk = 26
 
@@ -178,7 +179,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = null // Payload insertion, alignment and signing are local.
         }
         create("release-signed") {
             isMinifyEnabled = true

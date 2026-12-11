@@ -342,7 +342,7 @@ class MainActivity : ComponentActivity() {
                 LocalCoilImageLoader provides imageLoader,
                 LocalSnackbarHostController provides snackbarController,
             ) {
-                PluviaMain()
+                app.gamenative.nor.NightLauncher()
             }
         }
     }
